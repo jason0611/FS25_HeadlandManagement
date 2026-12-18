@@ -603,7 +603,7 @@ function HeadlandManagementGui.setData(self, vehicleName, spec, gpsEnabled, debu
 		g_i18n.modEnvironments[HeadlandManagement.MOD_NAME]:getText("hlmgui_off"),
 		g_i18n.modEnvironments[HeadlandManagement.MOD_NAME]:getText("hlmgui_on")
 	})
-	local diffControlOnOffSettingDisabled = not self.spec.modVCAFound and not self.spec.modEVFound
+	local diffControlOnOffSettingDisabled = not self.spec.modVCAFound and not self.spec.modEVFound and not self.spec.modMVCFound
 	self.diffControlOnOffSetting:setState(not diffControlOnOffSettingDisabled and self.spec.useDiffLock and 2 or 1)
 	self.diffControlOnOffSetting:setDisabled(diffControlOnOffSettingDisabled)
 	--self.diffControlOnOffSetting:setVisible(self.spec.modVCAFound or self.spec.modEVFound)

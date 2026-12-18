@@ -91,6 +91,7 @@ HeadlandManagement.kbSC = true
 HeadlandManagement.kbEV = false
 HeadlandManagement.kbECC = false
 HeadlandManagement.kbCP = false
+HeadlandManagement.kbMVC = false
 
 -- Overwritten functions
 
@@ -469,6 +470,8 @@ function HeadlandManagement:onLoad(savegame)
 	
 	spec.modECCFound = false					-- does mod 'FS25_extendedCruiseControl' exist?
 	spec.useModECC = false
+
+	spec.modMVCFound = false					-- does mod 'FS25_moreVehicleControls' exist?
 	
 	spec.useDiffLock = true
 	spec.diffStateF = false
@@ -723,6 +726,9 @@ function HeadlandManagement:onPostLoad(savegame)
 	
 	-- Check if Mod CoursePlayGPS exists
 	spec.modCPFound = self.spec_cpGpsExtension ~= nil and not HeadlandManagement.kbCP
+
+	-- Check if Mod moreVehicleControls exists
+	spec.modMVCFound = self.spec_mvcDifferentials ~= nil and not HeadlandManagement.kbMVC
 
 	-- Detect if vehicle is Nexat
 	if self["spec_pdlc_nexatPack.moduleAttachAssist"] ~= nil then 
@@ -1747,7 +1753,7 @@ function HeadlandManagement:onUpdate(dt)
 		spec.action[HeadlandManagement.REDUCESPEED] = spec.useSpeedControl
 		spec.action[HeadlandManagement.WAITTIME1] = spec.useRaiseImplementF or spec.useRaiseImplementB
 		spec.action[HeadlandManagement.CRABSTEERING] = spec.crabSteeringFound and spec.useCrabSteering
-		spec.action[HeadlandManagement.DIFFLOCK] = (spec.modVCAFound or spec.modEVFound) and spec.useDiffLock
+		spec.action[HeadlandManagement.DIFFLOCK] = (spec.modVCAFound or spec.modEVFound or spec.modMVCFound) and spec.useDiffLock
 		spec.action[HeadlandManagement.RAISEIMPLEMENT1] = spec.useRaiseImplementF or spec.useRaiseImplementB
 		spec.action[HeadlandManagement.WAITONTRIGGER] = spec.waitOnTrigger
 		spec.action[HeadlandManagement.RAISEIMPLEMENT2] = spec.useRaiseImplementF or spec.useRaiseImplementB
@@ -2490,6 +2496,14 @@ function HeadlandManagement.raiseImplements(self, raise, turnPlow, centerPlow, r
 						dbgprint("raiseImplements : jointDescIndex: "..tostring(jointDescIndex))
 						local wasLowered = lowered
 						spec.implementStatusTable[index] = wasLowered
+						if lowered and actImplement.spec_roller ~= nil then
+							local attacherVehicle = actImplement:getAttacherVehicle()
+							if attacherVehicle ~= nil and attacherVehicle.spec_plow ~= nil then
+								attacherVehicle:detachImplement(1)
+								lowered = false -- skip lowering for this implement to leave the parent implement alone
+								dbgprint("raiseImplements : packer is detached")
+							end
+						end
 						if lowered and self.setJointMoveDown ~= nil then
 							self:setJointMoveDown(jointDescIndex, false)
 							lowered = actImplement:getIsLowered()
@@ -2938,22 +2952,53 @@ function HeadlandManagement.disableDiffLock(self, disable, EV)
 			end
 		end
 	else
-		-- VCA diff-control
-		if disable then
-			spec.diffStateF = self:vcaGetState("diffLockFront") --self.vcaDiffLockFront
-			spec.diffStateB = self:vcaGetState("diffLockBack") --self.vcaDiffLockBack
-			if spec.diffStateF then 
-				dbgprint("disableDiffLock : VCA DiffLockF off")
-				self:vcaSetState("diffLockFront", false)
+		if spec.modVCAFound then
+			-- VCA diff-control
+			if disable then
+				spec.diffStateF = self:vcaGetState("diffLockFront") --self.vcaDiffLockFront
+				spec.diffStateB = self:vcaGetState("diffLockBack") --self.vcaDiffLockBack
+				if spec.diffStateF then 
+					dbgprint("disableDiffLock : VCA DiffLockF off")
+					self:vcaSetState("diffLockFront", false)
+				end
+				if spec.diffStateB then 
+					dbgprint("disableDiffLock : VCA DiffLockB off")
+					self:vcaSetState("diffLockBack", false)
+				end
+			else
+				dbgprint("disableDiffLock : VCA DiffLock reset")
+				self:vcaSetState("diffLockFront", spec.diffStateF)
+				self:vcaSetState("diffLockBack", spec.diffStateB)
 			end
-			if spec.diffStateB then 
-				dbgprint("disableDiffLock : VCA DiffLockB off")
-				self:vcaSetState("diffLockBack", false)
+		elseif spec.modMVCFound then
+			-- MVC diff-control
+			local mvcSpec = self.spec_mvcDifferentials
+			if disable then
+				spec.changed = false
+				spec.diffStateF = mvcSpec.frontDiff or false
+				spec.diffStateB = mvcSpec.rearDiff or false
+				if spec.diffStateF then 
+					dbgprint("disableDiffLock : MVC DiffLockF off")
+					mvcSpec.frontDiff = false
+					spec.changed = true
+				end
+				if spec.diffStateB then 
+					dbgprint("disableDiffLock : MVC DiffLockB off")
+					mvcSpec.rearDiff = false
+					spec.changed = true
+				end
+				if spec.changed then
+					FS25_moreVehicleControls.MVCDifferentials.applyDifferentials(self)
+				end
+			else
+				if spec.changed then
+					dbgprint("disableDiffLock : MVC DiffLock reset")
+					mvcSpec.frontDiff = spec.diffStateF
+					mvcSpec.rearDiff = spec.diffStateB
+					FS25_moreVehicleControls.MVCDifferentials.applyDifferentials(self)
+					spec.changed = nil
+				end
 			end
-		else
-			dbgprint("disableDiffLock : VCA DiffLock reset")
-			self:vcaSetState("diffLockFront", spec.diffStateF)
-			self:vcaSetState("diffLockBack", spec.diffStateB)
 		end
 	end
 end
