@@ -2512,6 +2512,13 @@ function HeadlandManagement.raiseImplements(self, raise, turnPlow, centerPlow, r
 							lowered = actImplement:getIsLowered()
 							dbgprint("raiseImplements : implement is raised by heightTargetAlpha: "..tostring(not lowered))
 						end
+						if actImplement.spec_plow ~= nil then
+							local packerJointPresent = actImplement.spec_attacherJoints.attachedImplements ~= nil and actImplement.spec_attacherJoints.attachedImplements[1] ~= nil and actImplement.spec_attacherJoints.attachedImplements[1].object ~= nil and actImplement.spec_attacherJoints.attachedImplements[1].object.spec_roller ~= nil
+							if packerJointPresent then
+								dbgprint("raiseImplements : Detaching packer")
+								actImplement:detachImplement(1)
+							end
+						end
 					elseif raise and round == 2 then 
 						local plowSpec = actImplement.spec_plow
 						if plowSpec ~= nil and plowSpec.rotationPart ~= nil and plowSpec.rotationPart.turnAnimation ~= nil and turnPlow and spec.implementStatusTable[index] then 
