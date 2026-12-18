@@ -2496,6 +2496,14 @@ function HeadlandManagement.raiseImplements(self, raise, turnPlow, centerPlow, r
 						dbgprint("raiseImplements : jointDescIndex: "..tostring(jointDescIndex))
 						local wasLowered = lowered
 						spec.implementStatusTable[index] = wasLowered
+						if lowered and actImplement.spec_roller ~= nil then
+							local attacherVehicle = actImplement:getAttacherVehicle()
+							if attacherVehicle ~= nil and attacherVehicle.spec_plow ~= nil then
+								attacherVehicle:detachImplement(1)
+								lowered = false -- skip lowering for this implement to leave the parent implement alone
+								dbgprint("raiseImplements : packer is detached")
+							end
+						end
 						if lowered and self.setJointMoveDown ~= nil then
 							self:setJointMoveDown(jointDescIndex, false)
 							lowered = actImplement:getIsLowered()
