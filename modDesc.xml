@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8" standalone="no" ?>
 <modDesc descVersion="110">
 	<author>Glowins Modschmiede</author>
-	<version>3.0.3.1</version>
+	<version>3.0.4.0</version>
+	<devStatus>DEV-01</devStatus>
 	<contributors>Agrarplay und LU Wohnzimmer, Funjetor</contributors >
 
 	<title>
