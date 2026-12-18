@@ -2496,6 +2496,14 @@ function HeadlandManagement.raiseImplements(self, raise, turnPlow, centerPlow, r
 						dbgprint("raiseImplements : jointDescIndex: "..tostring(jointDescIndex))
 						local wasLowered = lowered
 						spec.implementStatusTable[index] = wasLowered
+						if lowered and actImplement.spec_roller ~= nil then
+							local attacherVehicle = actImplement:getAttacherVehicle()
+							if attacherVehicle ~= nil and attacherVehicle.spec_plow ~= nil then
+								attacherVehicle:detachImplement(1)
+								lowered = false -- skip lowering for this implement to leave the parent implement alone
+								dbgprint("raiseImplements : packer is detached")
+							end
+						end
 						if lowered and self.setJointMoveDown ~= nil then
 							self:setJointMoveDown(jointDescIndex, false)
 							lowered = actImplement:getIsLowered()
@@ -2511,13 +2519,6 @@ function HeadlandManagement.raiseImplements(self, raise, turnPlow, centerPlow, r
 							implSpec.heightTargetAlpha = implSpec.jointDesc.upperAlpha
 							lowered = actImplement:getIsLowered()
 							dbgprint("raiseImplements : implement is raised by heightTargetAlpha: "..tostring(not lowered))
-						end
-						if actImplement.spec_plow ~= nil then
-							local packerJointPresent = actImplement.spec_attacherJoints.attachedImplements ~= nil and actImplement.spec_attacherJoints.attachedImplements[1] ~= nil and actImplement.spec_attacherJoints.attachedImplements[1].object ~= nil and actImplement.spec_attacherJoints.attachedImplements[1].object.spec_roller ~= nil
-							if packerJointPresent then
-								dbgprint("raiseImplements : Detaching packer")
-								actImplement:detachImplement(1)
-							end
 						end
 					elseif raise and round == 2 then 
 						local plowSpec = actImplement.spec_plow
